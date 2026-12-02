@@ -12,6 +12,11 @@
 .canvas { position: relative; width: 100%; height: 520px; }
 .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #6e6787; pointer-events: none; }
 
+/* 2D plan (RoomPlan): shown instead of the WebGL room on small screens, with reduced motion, without WebGL or after a crash */
+.planSvg { display: block; width: 100%; height: 100%; }
+.planGlow { animation: planGlow 2s ease-in-out infinite; }
+@keyframes planGlow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
 .side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .invHead { display: flex; justify-content: space-between; align-items: center; }
 .placedChip { background: #ffe3f1; color: #9e1d50; }

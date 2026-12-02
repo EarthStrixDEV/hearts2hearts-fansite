@@ -1,0 +1,37 @@
+/* Styles for the shared primitives in this folder (Modal, Toast, Tooltip, EmptyState, Tab, BackToTop). */
+
+/* Modal: a centred card on desktop, a bottom sheet under 640px. */
+.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--glass-b); border-radius: 24px; background: var(--surface); color: var(--ink-900); box-shadow: var(--shadow); overflow: auto; }
+.dialog[open] { animation: popin 280ms var(--spring) both; }
+.dialog::backdrop, .bare::backdrop { background: rgba(27, 22, 48, 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.body { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.title { margin: 0; font-size: 24px; font-weight: 600; }
+@media (max-width: 640px) {
+  .dialog { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 24px 24px 0 0; border-bottom: 0; }
+  .dialog[open] { animation-name: sheetin; }
+}
+
+/* Bare modal: only the <dialog> behaviour (focus trap, Escape, inert page). The caller draws everything. */
+.bare { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; }
+.bare::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.toasts { position: fixed; inset-inline: 0; bottom: 24px; z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+.toast { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ink-900); color: var(--cream-50); font-size: 14px; font-weight: 500; box-shadow: var(--shadow); animation: popin 280ms var(--spring) both; }
+
+.tipWrap { position: relative; display: inline-flex; }
+.tip { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 60; transform: translateX(-50%); padding: 6px 10px; border-radius: 999px; background: var(--ink-900); color: var(--cream-50); font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; }
+
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 24px; border: 2px dashed var(--line); border-radius: 24px; color: var(--ink-500); text-align: center; }
+.emptyTitle { margin: 0; color: var(--ink-900); font-size: 18px; font-weight: 600; }
+.emptyText { margin: 0; font-size: 14px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-500); font: 500 14px/1 var(--font-fredoka), ui-rounded, sans-serif; cursor: pointer; transition: transform 150ms var(--spring), color 150ms ease, background 150ms ease; }
+.tab:hover { color: var(--ink-900); transform: translateY(-1px); }
+.tab[aria-pressed="true"] { background: var(--holo-deep); border-color: transparent; color: #fff; }
+
+.top { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 52px; height: 52px; background: var(--holo-deep); border-color: transparent; color: #fff; box-shadow: var(--shadow); animation: popin 280ms var(--spring) both; }
+
+@keyframes popin { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes sheetin { from { transform: translateY(100%); } to { transform: none; } }

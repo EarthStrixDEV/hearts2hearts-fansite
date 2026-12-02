@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Chip } from "@/components/ui/Chip";
+import { Confetti } from "./Confetti";
 import { rankTitle, type Rarity } from "./rules";
 import { usePrefersReducedMotion } from "./local-board";
 
@@ -35,6 +36,7 @@ export function ResultView({
 
   return (
     <div className="flex w-full flex-wrap items-center justify-center gap-7">
+      {!reduced && <Confetti />}
       <div className="glass gm-rise flex max-w-[460px] flex-[1_1_300px] flex-col items-center gap-3.5 rounded-card px-7 py-9 text-center">
         <span className="sr-only">{game} result</span>
         <span className="disp text-[34px] font-bold leading-[1.15] [text-wrap:balance]">{rankTitle(pct)}</span>

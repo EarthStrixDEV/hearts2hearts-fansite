@@ -7,5 +7,6 @@ export const NAV = [
   { key: "game", label: "Game", href: "/game" },
   { key: "schedule", label: "Schedule", href: "/schedule" },
   { key: "city", label: "Mini City", href: "/city" },
+  { key: "fan", label: "Fan Club", href: "/fan" },
   { key: "about", label: "About", href: "/about" },
 ] as const;
