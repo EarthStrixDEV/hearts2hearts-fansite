@@ -9,7 +9,7 @@ export function IconButton({
   ...rest
 }: { label: string; children: ReactNode } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label">) {
   return (
-    <button aria-label={label} className={cn("ibtn", className)} {...rest}>
+    <button type="button" aria-label={label} className={cn("ibtn", className)} {...rest}>
       {children}
     </button>
   );

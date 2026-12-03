@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { Modal } from "@/components/ui/Modal";
 import { Photo } from "@/components/ui/Photo";
 import { cn } from "@/lib/utils";
 import type { Tile } from "./model";
@@ -9,28 +10,15 @@ import s from "./photos.module.css";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeLinecap: "round", "aria-hidden": true } as const;
 
-/** Full-screen viewer over one era's photos. Closes on Esc, steps on ←/→, and gives focus back to the tile that opened it. */
+/** Full-screen viewer over one era's photos. Steps on ←/→; Modal handles Esc, the focus trap and giving focus back to the tile that opened it. */
 export function Lightbox({ tiles, index, onIndex, onClose }: { tiles: Tile[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const tile = tiles[index];
   const { credit } = tile.photo;
   const step = (d: number) => onIndex((index + d + tiles.length) % tiles.length);
 
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    rootRef.current?.querySelector("button")?.focus(); // the close button is the first control
-    return () => {
-      document.body.style.overflow = overflow;
-      opener?.focus();
-    };
-  }, []);
-
-  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowRight") step(1);
       else if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKey);
@@ -38,7 +26,8 @@ export function Lightbox({ tiles, index, onIndex, onClose }: { tiles: Tile[]; in
   });
 
   return (
-    <div ref={rootRef} className={s.lbx} role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <Modal open onClose={onClose} label="Photo viewer">
+    <div className={s.lbx}>
       <div className={s.lbHead}>
         <span className={s.lbTitle}>
           <span className={cn("disp", s.lbt)}>{tile.era.title}</span>
@@ -108,5 +97,6 @@ export function Lightbox({ tiles, index, onIndex, onClose }: { tiles: Tile[]; in
         ))}
       </div>
     </div>
+    </Modal>
   );
 }

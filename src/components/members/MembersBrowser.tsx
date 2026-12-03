@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Chip } from "@/components/ui/Chip";
 import { HeartIcon } from "@/components/ui/HeartIcon";
 import { Photo } from "@/components/ui/Photo";
+import { TiltCard } from "@/components/ui/TiltCard";
 import { cn } from "@/lib/utils";
 import type { MemberCardData, PositionTag } from "./profile";
 import styles from "./members.module.css";
@@ -26,7 +27,6 @@ export function MembersBrowser({ members }: { members: MemberCardData[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("debut");
   const [view, setView] = useState<View>("grid");
-  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
 
   const list = useMemo(() => {
     const l = members.filter((m) => filter === "all" || m.tags.includes(filter));
@@ -95,37 +95,29 @@ export function MembersBrowser({ members }: { members: MemberCardData[] }) {
         </div>
       ) : (
         <div className={styles.mgrid}>
-          {list.map((m) => {
-            const f = !!flipped[m.slug];
-            return (
-              <div key={m.slug} className="flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  className={cn("fx", styles.pcard)}
-                  style={{ borderRadius: 24 }}
-                  aria-label={`${m.name} photocard, ${f ? "back side" : "front side"}. Click to flip`}
-                  onClick={() => setFlipped((s) => ({ ...s, [m.slug]: !s[m.slug] }))}
-                >
-                  <span style={{ display: "block", position: "relative", aspectRatio: "3 / 4", transformStyle: "preserve-3d", transition: "transform 650ms cubic-bezier(.34,1.56,.64,1)", transform: f ? "rotateY(180deg)" : "rotateY(0deg)" }}>
-                    <span style={{ position: "absolute", inset: 0, borderRadius: 24, border: "5px solid #fff", boxSizing: "border-box", overflow: "hidden", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", background: grad(m.color), boxShadow: "0 14px 28px rgba(43,36,64,.14)", display: "block" }}>
-                      {m.photo && <Photo src={m.photo} />}
-                      <span style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 25%, rgba(255,182,213,.8) 40%, rgba(201,182,255,.8) 50%, rgba(168,216,255,.8) 60%, transparent 75%)", mixBlendMode: "color-dodge", opacity: 0.35, display: "block" }} />
-                      <span className="disp" style={{ position: "absolute", left: 14, bottom: 12, color: "#fff", fontSize: 24, fontWeight: 600, textShadow: "0 1px 8px rgba(43,36,64,.45)" }}>{m.name}</span>
+          {list.map((m) => (
+            <div key={m.slug} className="flex flex-col gap-2.5">
+              <TiltCard
+                label={(f) => `${m.name} photocard, ${f ? "back side" : "front side"}. Click to flip`}
+                foil={0.35}
+                frontStyle={{ background: grad(m.color), boxShadow: "0 14px 28px rgba(43,36,64,.14)" }}
+                front={m.photo && <Photo src={m.photo} />}
+                frontTop={<span className="disp" style={{ position: "absolute", left: 14, bottom: 12, color: "#fff", fontSize: 24, fontWeight: 600, textShadow: "0 1px 8px rgba(43,36,64,.45)" }}>{m.name}</span>}
+                backStyle={{ background: m.color, padding: 18, display: "flex", flexDirection: "column", justifyContent: "space-between", color: "#2B2440" }}
+                back={
+                  <>
+                    <span className="sig" style={{ fontSize: 46, transform: "rotate(-6deg)", display: "block" }}>{m.name}</span>
+                    <span style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, lineHeight: 1.45 }}>
+                      <span>Born {m.bornLabel}</span>
+                      <span>{m.nationality}</span>
+                      <span>{m.fact}</span>
                     </span>
-                    <span style={{ position: "absolute", inset: 0, borderRadius: 24, border: "5px solid #fff", boxSizing: "border-box", overflow: "hidden", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)", background: m.color, padding: 18, display: "flex", flexDirection: "column", justifyContent: "space-between", color: "#2B2440" }}>
-                      <span className="sig" style={{ fontSize: 46, transform: "rotate(-6deg)", display: "block" }}>{m.name}</span>
-                      <span style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, lineHeight: 1.45 }}>
-                        <span>Born {m.bornLabel}</span>
-                        <span>{m.nationality}</span>
-                        <span>{m.fact}</span>
-                      </span>
-                    </span>
-                  </span>
-                </button>
-                <Link href={`/members/${m.slug}`} className="btn btn-s" style={{ minHeight: 40, fontSize: 14 }}>View {m.name}</Link>
-              </div>
-            );
-          })}
+                  </>
+                }
+              />
+              <Link href={`/members/${m.slug}`} className="btn btn-s" style={{ minHeight: 40, fontSize: 14 }}>View {m.name}</Link>
+            </div>
+          ))}
         </div>
       )}
     </>

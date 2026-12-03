@@ -1,0 +1,53 @@
+/* 2D fallback of /city (CityFallback) and the plain places list (CityPlaces). The map keeps the stage's fixed light look
+   in both site themes, like the 3D scene; the places list follows the theme tokens. All motion here is CSS animation or
+   transition, so the global prefers-reduced-motion switch in globals.css stops it. */
+.wrap { position: absolute; inset: 72px 0; }
+.svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+@media (max-width: 760px) {
+  /* leave room for the title card above and the legend strip below; crop the empty corners of the diamond a little */
+  .wrap { inset: 76px 0 150px; }
+  .svg { transform: scale(1.22); transform-origin: center; }
+}
+
+.cloud { animation: drift 46s ease-in-out infinite; }
+.walker { animation: walk 14s ease-in-out infinite alternate; }
+.bob { animation: bob 1.2s ease-in-out infinite; }
+.float { animation: float 6s ease-in-out infinite; }
+.flip { animation: flip 5s linear infinite; transform-box: fill-box; transform-origin: center; }
+.pulse { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.glint { animation: glint 2.8s ease-in-out infinite; }
+.dim { filter: brightness(0.72) saturate(1.1); }
+
+.b { outline: none; cursor: pointer; }
+.body { transition: transform 350ms var(--spring); }
+.b:hover .body, .b:focus-visible .body, .up .body { transform: translateY(-12px); }
+.hit { fill: transparent; stroke: transparent; stroke-width: 4; stroke-linejoin: round; }
+.b:focus-visible .hit { stroke: #c92a68; }
+.label { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+.label text { font: 600 15px var(--font-plex-kr), system-ui, sans-serif; }
+.b:hover .label, .b:focus-visible .label, .up .label { opacity: 1; }
+
+@keyframes drift { 0%, 100% { transform: translateX(-70px); } 50% { transform: translateX(70px); } }
+@keyframes walk { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes flip { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes glint { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* ---------- places list ---------- */
+.places { box-sizing: border-box; padding: 56px 24px 80px; background: var(--cream-50); }
+.placesCol { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.placesHead { display: flex; flex-direction: column; gap: 6px; }
+.placesTitle { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 600; letter-spacing: -0.02em; }
+.placesLede { margin: 0; font-size: 15px; color: var(--ink-500); }
+.placesGrid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.place { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
+.placeName { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.placeDot { flex: none; width: 12px; height: 12px; border-radius: 999px; }
+.placeText { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-500); }
+
+@media (max-width: 520px) {
+  .places { padding: 40px 16px 64px; }
+}

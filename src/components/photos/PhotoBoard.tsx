@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/Button";
+import { HeartIcon } from "@/components/ui/HeartIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Photo } from "@/components/ui/Photo";
 import type { PhotoEra } from "@/lib/db/photos";
@@ -158,7 +159,12 @@ export function PhotoBoard({ eras }: { eras: PhotoEra[] }) {
       </div>
       <div className={s.content}>
         <main className={s.main}>
-          <div className={s.head}>
+          <div className={s.head} style={{ position: "relative" }}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
+              <span className="floaty absolute" style={{ right: "10%", top: "8%" }}><HeartIcon size={30} fill="#FFB6D5" /></span>
+              <span className="floaty absolute" style={{ right: "26%", top: "48%", animationDelay: "-2s" }}><HeartIcon size={20} fill="#C9B6FF" /></span>
+              <span className="floaty absolute" style={{ right: "3%", top: "60%", animationDelay: "-4s" }}><HeartIcon size={24} fill="#A8D8FF" /></span>
+            </div>
             <h1 className={cn("disp holo-text", s.title)}>Photos</h1>
             <p className={s.lead}>Official stills and event photos, grouped by era. Pick a layout, shuffle the mosaic, or open any photo full screen.</p>
             <span className={cn("chip", s.note)}>Linked from their sources · credit and licence in the viewer</span>

@@ -11,9 +11,15 @@ export const metadata: Metadata = {
   description: "An unofficial, fan-made home for Hearts2Hearts and S2U.",
 };
 
+// Runs before first paint so the saved (or, with nothing saved, the system) theme shows without a flash.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("h2h-dark");var d=t?t==="1":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${fredoka.variable} ${plexKr.variable} ${caveat.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

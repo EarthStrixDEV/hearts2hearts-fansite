@@ -1,0 +1,7 @@
+.wrap { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.piece { position: absolute; top: -32px; opacity: 0; animation: fall var(--d) ease-in var(--delay) forwards; }
+@keyframes fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--x), 105vh, 0) rotate(var(--r)); }
+}

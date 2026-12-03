@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -8,14 +7,15 @@ import { IconButton } from "@/components/ui/IconButton";
 import { usePrefersReducedMotion } from "@/components/game/local-board";
 import type { CityHouse, CitySpotView } from "@/lib/db/seed/city";
 import type { CityView } from "./CityScene";
-
-const CityScene = dynamic(() => import("./CityScene"), { ssr: false });
+import { CityStage } from "./CityStage";
+import { useStageMode } from "./use3d";
 
 const STARS = Array.from({ length: 24 }, (_, i) => ({ x: (i * 37) % 100, y: (i * 23) % 45, r: 1 + (i % 3), d: -(i % 5) * 0.4 }));
 const HEART = "M12 21s-7.5-4.6-10-9.3C.3 8.4 2.2 4 6.2 4c2.3 0 3.9 1.3 5.8 3.4C13.9 5.3 15.5 4 17.8 4c4 0 5.9 4.4 4.2 7.7C19.5 16.4 12 21 12 21z";
 
 export function CityExperience({ spots, houses }: { spots: CitySpotView[]; houses: CityHouse[] }) {
   const reduced = usePrefersReducedMotion();
+  const { show3d, fail } = useStageMode();
   const [isNight, setNight] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [view, setView] = useState<CityView>({ spotId: null, zoomMul: 1, resetKey: 0 });
@@ -35,7 +35,8 @@ export function CityExperience({ spots, houses }: { spots: CitySpotView[]; house
   return (
     <div
       className="ct-root"
-      style={{ background: isNight ? "linear-gradient(180deg,#1B1630,#3B3068 60%,#6B5A9E)" : "linear-gradient(180deg,#CFE8FF,#FFF1F7 70%,#FFE3F1)" }}
+      // the 3D canvas owns touch gestures (drag to pan); the 2D map must let the page scroll
+      style={{ touchAction: show3d ? undefined : "auto", background: isNight ? "linear-gradient(180deg,#1B1630,#3B3068 60%,#6B5A9E)" : "linear-gradient(180deg,#CFE8FF,#FFF1F7 70%,#FFE3F1)" }}
     >
       {isNight && (
         <div aria-hidden="true" className="absolute inset-0">
@@ -45,9 +46,7 @@ export function CityExperience({ spots, houses }: { spots: CitySpotView[]; house
         </div>
       )}
 
-      <div className="absolute inset-0 cursor-grab active:cursor-grabbing" role="img" aria-label="Interactive 3D mini city. Use the Fly to list to visit each building.">
-        <CityScene spots={spots} houses={houses} view={view} hover={hover} isNight={isNight} reduced={reduced} onHover={setHover} onPick={pick} onReady={() => setReady(true)} />
-      </div>
+      <CityStage show3d={show3d} onFail={fail} spots={spots} houses={houses} view={view} hover={hover} isNight={isNight} reduced={reduced} onHover={setHover} onPick={pick} onReady={() => setReady(true)} />
 
       {/* top left */}
       <div className="absolute left-5 top-5 flex items-center gap-3">
@@ -69,14 +68,16 @@ export function CityExperience({ spots, houses }: { spots: CitySpotView[]; house
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
           )}
         </IconButton>
-        <IconButton label="Reset view" className="glass" onClick={reset}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
-        </IconButton>
+        {show3d && (
+          <IconButton label="Reset view" className="glass" onClick={reset}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
+          </IconButton>
+        )}
       </div>
 
       {/* legend */}
       <nav className="ct-legend glass rounded-[20px] p-3" aria-label="Buildings">
-        <span className="ct-lt lbl block px-3 pb-2 pt-1 text-xs tracking-[.1em] text-[#5F5878]">Fly to</span>
+        <span className="ct-lt lbl block px-3 pb-2 pt-1 text-xs tracking-[.1em] text-[#5F5878]">{show3d ? "Fly to" : "Buildings"}</span>
         <div className="ct-items flex flex-col gap-0.5">
           {spots.length === 0 && <span className="px-3 py-2 text-sm text-[#5F5878]">Nothing built here yet.</span>}
           {spots.map((s) => (
@@ -121,11 +122,11 @@ export function CityExperience({ spots, houses }: { spots: CitySpotView[]; house
       {/* hint */}
       <div className="ct-hint glass absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-[18px] py-2.5 text-sm font-medium">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5M13 10V8a2 2 0 0 1 4 0v4M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L5 15a2 2 0 0 1 3.4-2L9 14" /></svg>
-        Drag to explore · Click a building
+        {show3d ? "Drag to explore · Click a building" : "Tap a building"}
       </div>
 
       {/* loading */}
-      {!gone && (
+      {show3d && !gone && (
         <div role="status" aria-live="polite" className="ct-loader" style={{ opacity: ready ? 0 : 1 }}>
           <svg width="120" height="120" viewBox="0 0 24 24" aria-hidden="true">
             <defs><clipPath id="ct-hc"><path d={HEART} /></clipPath></defs>

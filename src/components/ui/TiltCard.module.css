@@ -1,0 +1,10 @@
+.card { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; perspective: 1000px; text-align: left; font: inherit; color: inherit; }
+.sway { display: block; transform-style: preserve-3d; }
+.inner { display: block; position: relative; aspect-ratio: 3 / 4; transform-style: preserve-3d; }
+.face { position: absolute; inset: 0; display: block; overflow: hidden; box-sizing: border-box; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.layer { position: absolute; inset: 0; display: block; }
+.glare { position: absolute; display: block; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 65%); }
+
+/* No pointer to follow on touch screens, so the card sways by itself. */
+@media (hover: none) { .sway { animation: sway 7s ease-in-out infinite; } }
+@keyframes sway { 0%, 100% { transform: rotateY(-6deg) rotateX(3deg); } 50% { transform: rotateY(6deg) rotateX(-3deg); } }

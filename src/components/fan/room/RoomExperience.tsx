@@ -1,15 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
+import { useStageMode } from "@/components/city/use3d";
 import { usePrefersReducedMotion } from "@/components/game/local-board";
 import { Button } from "@/components/ui/Button";
 import { togglePlacement, type Placement } from "@/lib/fan/room";
 import s from "./room.module.css";
-import type { SceneItem } from "./RoomScene";
-
-const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
+import { RoomStage, type RoomGrab } from "./RoomStage";
 
 export interface InventoryItem {
   id: string;
@@ -35,16 +33,17 @@ const SKY_BOTTOM = "#FFF8F3";
 
 export function RoomExperience(p: RoomExperienceProps) {
   const reduced = usePrefersReducedMotion();
+  const { show3d, fail } = useStageMode();
   const [items, setItems] = useState(p.items);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const grab = useRef<(() => HTMLCanvasElement) | null>(null);
-  const onCapture = useCallback((fn: (() => HTMLCanvasElement) | null) => { grab.current = fn; }, []);
+  const grab = useRef<RoomGrab | null>(null);
+  const onCapture = useCallback((fn: RoomGrab | null) => { grab.current = fn; }, []);
   const onReady = useCallback(() => setReady(true), []);
 
   const placed = items.filter((i) => i.placed && i.placement);
-  const sceneItems: SceneItem[] = placed.map((i) => ({ id: i.id, slug: i.slug, modelUrl: i.modelUrl, placement: i.placement as Placement }));
+  const sceneItems = placed.map((i) => ({ id: i.id, slug: i.slug, name: i.name, modelUrl: i.modelUrl, placement: i.placement as Placement }));
 
   const toggle = async (id: string) => {
     if (busy.has(id)) return;
@@ -63,10 +62,11 @@ export function RoomExperience(p: RoomExperienceProps) {
     }
   };
 
-  const share = () => {
-    const src = grab.current?.();
+  const share = async () => {
+    let src: HTMLCanvasElement | undefined;
+    try { src = await grab.current?.(); } catch { setMessage("Couldn’t make the picture of your room. Try again."); }
     if (!src) return;
-    // the WebGL canvas is transparent: paint the room's sky behind it, then a small caption
+    // the WebGL canvas and the 2D plan are both transparent: paint the room's sky behind, then a small caption
     const out = document.createElement("canvas");
     out.width = src.width;
     out.height = src.height + 56;
@@ -105,9 +105,9 @@ export function RoomExperience(p: RoomExperienceProps) {
 
         <div className={s.grid}>
           <section className={s.stage} aria-label="Room">
-            <div className={s.canvas} role="img" aria-label={`Isometric 3D view of your room with ${placed.length} ${placed.length === 1 ? "item" : "items"} placed.`}>
-              <RoomScene items={sceneItems} reduced={reduced} onCapture={onCapture} onReady={onReady} />
-              {!ready && <span className={s.loading} role="status">Building your room…</span>}
+            <div className={s.canvas} role="img" aria-label={`${show3d ? "Isometric 3D view" : "Plan from above"} of your room with ${placed.length} ${placed.length === 1 ? "item" : "items"} placed.`}>
+              <RoomStage show3d={show3d} onFail={fail} items={sceneItems} reduced={reduced} onCapture={onCapture} onReady={onReady} />
+              {show3d && !ready && <span className={s.loading} role="status">Building your room…</span>}
             </div>
           </section>
 
@@ -145,7 +145,7 @@ export function RoomExperience(p: RoomExperienceProps) {
               )}
             </section>
 
-            <Button onClick={share} disabled={!ready}>Share my room</Button>
+            <Button onClick={share} disabled={show3d && !ready}>Share my room</Button>
           </aside>
         </div>
       </div>

@@ -20,9 +20,17 @@
   --shadow: 0 8px 24px rgba(255, 143, 184, 0.25);
   --glow: 0 0 32px rgba(201, 182, 255, 0.5);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --shimmer-a: #fbeff5;
+  --shimmer-b: #ffe3f1;
+  --shimmer-c: #efe8ff;
+  color-scheme: light;
 }
 
 .dark {
+  color-scheme: dark;
+  --shimmer-a: #2a2346;
+  --shimmer-b: #3a2f5c;
+  --shimmer-c: #332a55;
   --cream-50: #1b1630;
   --ink-900: #f6f0ff;
   --ink-500: #b9b0d6;
@@ -56,6 +64,7 @@ a { color: var(--pink-700); }
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: scale(0.96); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.4; box-shadow: none; cursor: not-allowed; pointer-events: none; }
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 .btn-p { background: var(--holo-deep); color: #fff; box-shadow: var(--shadow); }
 .btn-p:hover { color: #fff; box-shadow: var(--shadow), var(--glow); }
 .btn-s { background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--pink-700); border: 1.5px solid var(--pink-500); }
@@ -74,6 +83,7 @@ a { color: var(--pink-700); }
 .card-l:hover .zoom { transform: scale(1.05); }
 .zoom { transition: transform 500ms ease; }
 
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--pink-700); outline-offset: 2px; }
 .btn:focus-visible, .ibtn:focus-visible, .fx:focus-visible, .nl:focus-visible, .flink:focus-visible { outline: 2px solid var(--pink-700); outline-offset: 2px; }
 .nl { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 11px; color: var(--ink-500); text-decoration: none; font-weight: 500; font-size: 15px; border-radius: 999px; white-space: nowrap; }
 .nl:hover, .nl.on { color: var(--ink-900); }
@@ -83,7 +93,7 @@ a { color: var(--pink-700); }
 .nav-burger { display: none; }
 @media (max-width: 1100px) { .nav-links { display: none; } .nav-burger { display: inline-flex; } }
 
-.shimmer { background: linear-gradient(90deg, #fbeff5 0%, #ffe3f1 40%, #efe8ff 60%, #fbeff5 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.shimmer { background: linear-gradient(90deg, var(--shimmer-a) 0%, var(--shimmer-b) 40%, var(--shimmer-c) 60%, var(--shimmer-a) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 .floaty { animation: floaty 6s ease-in-out infinite; }
 .twinkle { animation: twinkle 2.8s ease-in-out infinite; }
 .spin { animation: spin 9s linear infinite; }

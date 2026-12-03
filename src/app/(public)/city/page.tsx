@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CityExperience } from "@/components/city/CityExperience";
+import { CityPlaces } from "@/components/city/CityPlaces";
 import { getCitySpots } from "@/lib/db/city";
 import { getMembers } from "@/lib/db/members";
 import { CITY_SCENE, type CityHouse } from "@/lib/db/seed/city";
@@ -16,5 +17,10 @@ export default async function CityPage() {
   const houses: CityHouse[] = members.length
     ? members.map((m) => ({ name: m.stage_name, color: m.color_hex }))
     : CITY_SCENE.houseFallback.map((color, i) => ({ name: `House ${i + 1}`, color }));
-  return <CityExperience spots={spots} houses={houses} />;
+  return (
+    <>
+      <CityExperience spots={spots} houses={houses} />
+      <CityPlaces spots={spots} />
+    </>
+  );
 }

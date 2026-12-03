@@ -2,30 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { NAV } from "@/lib/nav";
 import { HeartIcon } from "@/components/ui/HeartIcon";
 import { IconButton } from "@/components/ui/IconButton";
+import { Modal } from "@/components/ui/Modal";
+import { cn } from "@/lib/utils";
+import s from "./Navbar.module.css";
 
 const isOn = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
+const isDark = () => document.documentElement.classList.contains("dark");
+const watchTheme = (onChange: () => void) => {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => mo.disconnect();
+};
 
 export function Navbar({ siteName }: { siteName: string }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    try {
-      const d = localStorage.getItem("h2h-dark") === "1";
-      setDark(d);
-      document.documentElement.classList.toggle("dark", d);
-    } catch {}
-  }, []);
-  useEffect(() => setMenu(false), [path]);
+  // The class is set before first paint by THEME_SCRIPT in app/layout.tsx; this only mirrors it.
+  const dark = useSyncExternalStore(watchTheme, isDark, () => false);
 
   const toggleDark = () => {
     const d = !dark;
-    setDark(d);
     document.documentElement.classList.toggle("dark", d);
     try {
       localStorage.setItem("h2h-dark", d ? "1" : "0");
@@ -67,7 +68,7 @@ export function Navbar({ siteName }: { siteName: string }) {
                 <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
               </svg>
             </IconButton>
-            <IconButton label="Open menu" className="nav-burger" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <IconButton label="Open menu" className="nav-burger" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h10" />
               </svg>
@@ -75,15 +76,39 @@ export function Navbar({ siteName }: { siteName: string }) {
           </div>
         </div>
       </header>
-      {menu && (
-        <nav aria-label="Mobile" className="glass fixed inset-x-0 top-16 z-40 flex flex-col gap-1 p-4">
-          {NAV.map((n, i) => (
-            <Link key={n.key} href={n.href} className="sheet-link nl text-lg" style={{ animationDelay: `${i * 40}ms` }}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <Modal open={menu} onClose={() => setMenu(false)} label="Menu">
+        <div className={cn("grain", s.menu)}>
+          <div className={s.top}>
+            <span className="disp flex items-center gap-2.5 text-xl font-semibold">
+              <HeartIcon size={30} />
+              {siteName}
+            </span>
+            <IconButton label="Close menu" onClick={() => setMenu(false)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </IconButton>
+          </div>
+          <nav aria-label="Mobile" className={s.links}>
+            {NAV.map((n, i) => {
+              const on = isOn(path, n.href);
+              return (
+                <Link
+                  key={n.key}
+                  href={n.href}
+                  className={cn("sheet-link disp", s.link)}
+                  style={{ animationDelay: `${i * 40}ms` }}
+                  aria-current={on ? "page" : undefined}
+                  onClick={() => setMenu(false)}
+                >
+                  {n.label}
+                  {on && <HeartIcon size={14} />}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </Modal>
     </>
   );
 }
