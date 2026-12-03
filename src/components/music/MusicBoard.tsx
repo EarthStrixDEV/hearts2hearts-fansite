@@ -11,6 +11,8 @@ import { MvRail } from "./MvRail";
 import { TrackList } from "./TrackList";
 import s from "./music.module.css";
 
+/** Tracks listed before "Show all". */
+const TRACKS_SHOWN = 6;
 const MOBILE = "(max-width: 1000px)";
 const subscribe = (cb: () => void) => {
   const m = window.matchMedia(MOBILE);
@@ -25,6 +27,7 @@ const longDate = (d: string | null) =>
 
 export function MusicBoard({ data }: { data: MusicBoardData }) {
   const { releases, tracks, videos, eras } = data;
+  const [allTracks, setAllTracks] = useState(false);
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
@@ -86,7 +89,12 @@ export function MusicBoard({ data }: { data: MusicBoardData }) {
             </section>
           )}
           <AlbumGrid releases={releases} onPlay={playRelease} />
-          {tracks.length > 0 && <TrackList tracks={tracks.slice(0, 6)} current={current} playing={playing} onPick={play} />}
+          {tracks.length > 0 && <TrackList tracks={allTracks ? tracks : tracks.slice(0, TRACKS_SHOWN)} current={current} playing={playing} onPick={play} />}
+          {tracks.length > TRACKS_SHOWN && (
+            <button type="button" className="btn btn-s" style={{ alignSelf: "flex-start" }} aria-expanded={allTracks} onClick={() => setAllTracks(!allTracks)}>
+              {allTracks ? "Show fewer tracks" : `Show all ${tracks.length} tracks`}
+            </button>
+          )}
           {videos.length > 0 && <MvRail videos={videos} />}
           {eras.length > 0 && <EraTimeline eras={eras} />}
         </div>
