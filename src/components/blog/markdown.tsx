@@ -24,7 +24,8 @@ const slugify = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,
 // GFM table: a row of cells followed by a delimiter row such as `| --- | :-: |`.
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const cells = (row: string) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
-const isTable = (lines: string[], i: number) => lines[i].includes("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1]);
+// The delimiter row must contain a pipe, or a plain `---` rule after a line with "|" would start a table.
+const isTable = (lines: string[], i: number) => lines[i].includes("|") && i + 1 < lines.length && lines[i + 1].includes("|") && TABLE_RULE.test(lines[i + 1]);
 
 function parse(md: string): Block[] {
   const blocks: Block[] = [];
