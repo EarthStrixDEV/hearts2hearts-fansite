@@ -48,6 +48,9 @@ export function EventDrawer({ event, status, onClose }: { event: EventRow; statu
   let tz = "your timezone";
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch { /* keep generic label */ }
   const localTime = new Date(start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  // Korea (where most events happen) and Thailand, next to the visitor's own zone.
+  const zoneTime = (timeZone: string) => new Date(start).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone });
+  const fixedZones = `${zoneTime("Asia/Seoul")} KST · ${zoneTime("Asia/Bangkok")} ICT`;
   const row = { display: "flex", gap: 12 } as const;
   const dt = { width: 72, color: "var(--ink-500)", flex: "none" } as const;
 
@@ -67,8 +70,18 @@ export function EventDrawer({ event, status, onClose }: { event: EventRow; statu
           <span className="disp" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15 }}>{event.title}</span>
           <dl style={{ margin: 0, display: "flex", flexDirection: "column", gap: 10, fontSize: 15 }}>
             <div style={row}><dt style={dt}>Date</dt><dd style={{ margin: 0, fontWeight: 600 }}>{longDate(start)}</dd></div>
-            <div style={row}><dt style={dt}>Time</dt><dd style={{ margin: 0 }}>{tba ? `TBA · will show in ${tz}` : localTime}</dd></div>
+            <div style={row}><dt style={dt}>Time</dt><dd style={{ margin: 0 }}>
+              {tba ? `TBA · will show in ${tz}` : (
+                <>
+                  {localTime}
+                  <span style={{ display: "block", fontSize: 13, color: "var(--ink-500)" }}>{fixedZones}</span>
+                </>
+              )}
+            </dd></div>
             <div style={row}><dt style={dt}>Venue</dt><dd style={{ margin: 0 }}>{[event.venue ?? "Venue TBA", event.city].filter(Boolean).join(", ")}</dd></div>
+            {isHttp(event.source_url ?? null) && (
+              <div style={row}><dt style={dt}>Source</dt><dd style={{ margin: 0 }}><a href={event.source_url ?? undefined} target="_blank" rel="noopener noreferrer">Official notice ↗</a></dd></div>
+            )}
           </dl>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {live && isHttp(event.ticket_url) ? (

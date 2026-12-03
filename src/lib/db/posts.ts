@@ -150,6 +150,23 @@ export async function getPost(slug: string): Promise<PostPage | null> {
   return { post, related, next: i > 0 ? all[i - 1] : null, prev: i >= 0 ? (all[i + 1] ?? null) : null };
 }
 
+/**
+ * Newest published posts written about one member (posts.member_id), up to 3. Cache tag `posts`.
+ * The seed posts are not linked to members, so this is empty without a database.
+ */
+export const getPostsByMember = (memberId: string): Promise<PostCardData[]> =>
+  hasDb()
+    ? unstable_cache(
+        async () => {
+          const rows = await query<PostRow>(`${publishedPosts("and p.member_id = $1")} limit 3`, [memberId]);
+          const covers = await resolveMediaUrls(rows.map((r) => r.cover_id));
+          return rows.map((r) => toCard(toDetail(r, (r.cover_id && covers.get(r.cover_id)) || null)));
+        },
+        ["posts-by-member", memberId],
+        { tags: ["posts"], revalidate: 300 },
+      )()
+    : Promise.resolve([]);
+
 /** Slugs of all published posts, for generateStaticParams. */
 export async function getPostSlugs(): Promise<string[]> {
   return (await getAll()).map((p) => p.slug);

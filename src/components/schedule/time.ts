@@ -16,6 +16,8 @@ export const TYPE_LABEL: Record<EventType, string> = {
   concert: "Concert",
   fanmeet: "Fan Meeting",
   broadcast: "Music Show",
+  festival: "Festival",
+  showcase: "Showcase",
   release: "Release",
   other: "Other",
 };
@@ -31,7 +33,8 @@ export const dayKey = (ms: number) => {
 };
 export const monthKey = (ms: number) => dayKey(ms).slice(0, 7);
 
-export const isTimeTba = (e: Pick<EventRow, "starts_at">) => (Date.parse(e.starts_at) + KST_MS) % DAY_MS === 0;
+/** `time_unknown` decides once migration 0015 has run; before that (and in the seed) midnight KST means "no time yet". */
+export const isTimeTba = (e: Pick<EventRow, "starts_at" | "time_unknown">) => e.time_unknown ?? (Date.parse(e.starts_at) + KST_MS) % DAY_MS === 0;
 
 export type StatusLabel = "Upcoming" | "Past" | "Cancelled";
 export function statusOf(e: EventRow, now: number): StatusLabel {

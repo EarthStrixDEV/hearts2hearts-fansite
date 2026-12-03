@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { HeartIcon } from "@/components/ui/HeartIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Photo } from "@/components/ui/Photo";
@@ -13,7 +14,7 @@ import { Lightbox } from "./Lightbox";
 import { BATCH, LAYOUTS, buildEra, gradOf, spanOf, type Layout, type Tile } from "./model";
 import s from "./photos.module.css";
 
-type Patch = { album?: string; layout?: Layout; seed?: number };
+type Patch = { album?: string; who?: string; layout?: Layout; seed?: number };
 
 function PhotoButton({ tile, className, style, tag, busy, ref, onOpen }: {
   tile: Tile;
@@ -85,6 +86,7 @@ function FeedTile({ tile, j, seed, onOpen }: { tile: Tile; j: number; seed: numb
 
 export function PhotoBoard({ eras }: { eras: PhotoEra[] }) {
   const [album, setAlbum] = useState("all");
+  const [who, setWho] = useState("all");
   const [layout, setLayout] = useState<Layout>("mosaic");
   const [seed, setSeed] = useState(0);
   const [gen, setGen] = useState(0);
@@ -95,8 +97,10 @@ export function PhotoBoard({ eras }: { eras: PhotoEra[] }) {
   const sentinel = useRef<HTMLDivElement>(null);
   const loadTimer = useRef<number | undefined>(undefined);
 
-  const all = eras.map((e, k) => ({ era: e, tiles: buildEra(e, k, seed) }));
-  const shown = all.filter((x) => album === "all" || x.era.id === album);
+  // Everyone who appears in a photo, in first-seen order ("Group" included).
+  const people = [...new Set(eras.flatMap((e) => e.photos.map((p) => p.who)))];
+  const all = eras.map((e, k) => ({ era: e, tiles: buildEra(who === "all" ? e : { ...e, photos: e.photos.filter((p) => p.who === who) }, k, seed) }));
+  const shown = all.filter((x) => (album === "all" || x.era.id === album) && x.tiles.length > 0);
   const total = shown.reduce((t, x) => t + x.tiles.length, 0);
   const sel = eras.find((e) => e.id === album);
   const endless = layout === "endless";
@@ -111,10 +115,11 @@ export function PhotoBoard({ eras }: { eras: PhotoEra[] }) {
   const go = (patch: Patch) => {
     const apply = () => {
       if (patch.album !== undefined) setAlbum(patch.album);
+      if (patch.who !== undefined) setWho(patch.who);
       if (patch.layout) setLayout(patch.layout);
       if (patch.seed !== undefined) setSeed(patch.seed);
       // The feed starts over from its first page when it opens or its filter changes.
-      if ((patch.layout ?? layout) === "endless" && (layout !== "endless" || patch.album !== undefined)) {
+      if ((patch.layout ?? layout) === "endless" && (layout !== "endless" || patch.album !== undefined || patch.who !== undefined)) {
         clearTimeout(loadTimer.current);
         setLoading(false);
         setPages(1);
@@ -183,6 +188,15 @@ export function PhotoBoard({ eras }: { eras: PhotoEra[] }) {
               ))}
             </div>
             <div className={s.tools}>
+              <select
+                aria-label="Filter by member"
+                value={who}
+                onChange={(e) => go({ who: e.target.value })}
+                className="h-11 rounded-full border border-line bg-surface px-4 text-sm text-ink-900"
+              >
+                <option value="all">Everyone</option>
+                {people.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
               <div role="group" aria-label="Layout" className={s.layWrap}>
                 {LAYOUTS.map((l) => (
                   <button key={l.id} type="button" className={cn(s.lay, layout === l.id && s.on)} aria-pressed={layout === l.id} aria-label={`${l.label} layout`} title={l.label} onClick={() => go({ layout: l.id })}>
@@ -202,6 +216,12 @@ export function PhotoBoard({ eras }: { eras: PhotoEra[] }) {
           <p aria-live="polite" className={s.status}>
             {total} photos · {shown.length} eras · {LAYOUTS.find((l) => l.id === layout)?.label}
           </p>
+
+          {total === 0 && (
+            <EmptyState title="No photos match" action={<Button variant="secondary" onClick={() => go({ album: "all", who: "all" })}>Clear filters</Button>}>
+              {who === "all" ? "This era has no photos yet." : `There are no photos of ${who} in this era yet.`}
+            </EmptyState>
+          )}
 
           {!endless &&
             shown.map(({ era, tiles }) => (

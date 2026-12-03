@@ -6,7 +6,7 @@ import { FACT, SEED_ERAS, SEED_MEMBERS, SEED_MEMBER_TRACKS, type EraStub, type T
 
 export { FACT };
 export interface MemberPhotos { avatar: string | null; cover: string | null; gallery: string[] }
-export type MemberWithFacts = Member & { facts: Pick<MemberFact, "label" | "value">[]; photos?: MemberPhotos };
+export type MemberWithFacts = Member & { facts: Pick<MemberFact, "label" | "value" | "source_url">[]; photos?: MemberPhotos };
 
 const REVALIDATE = 3600;
 
@@ -17,7 +17,7 @@ const loadMembers = async (): Promise<MemberWithFacts[]> => {
     `select m.id, m.slug, m.stage_name, m.name_ko, m.real_name, m.birth_date::text as birth_date, m.position, m.color_hex, m.bio,
             m.avatar_id, m.cover_id, coalesce(m.gallery_ids, '{}') as gallery_ids, m.sort_order, m.status,
             m.created_at::text as created_at, m.updated_at::text as updated_at, m.updated_by,
-            coalesce((select json_agg(json_build_object('label', f.label, 'value', f.value) order by f.sort_order)
+            coalesce((select json_agg(json_build_object('label', f.label, 'value', f.value, 'source_url', to_jsonb(f) ->> 'source_url') order by f.sort_order)
                       from member_facts f where f.member_id = m.id), '[]'::json) as facts
        from members m
       where m.status = 'published'

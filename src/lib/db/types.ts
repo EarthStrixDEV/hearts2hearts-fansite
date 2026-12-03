@@ -3,14 +3,20 @@ export type ContentStatus = "draft" | "published" | "archived";
 export type UserRole = "admin" | "editor" | "fan";
 
 export interface Profile { id: string; display_name: string | null; avatar_url: string | null; role: UserRole; is_banned: boolean; created_at: string }
-export interface Media { id: string; path: string; mime_type: string; width: number | null; height: number | null; alt: string | null; credit: string | null; uploaded_by: string | null; created_at: string }
+// Fields marked optional come from db/migrations/0015: they are absent until that migration has run.
+export type MediaKind = "photo" | "cover" | "graphic" | "model";
+export type MediaLicense = "own" | "licensed" | "press" | "todo";
+export interface Media {
+  id: string; path: string; mime_type: string; width: number | null; height: number | null; alt: string | null; credit: string | null; uploaded_by: string | null; created_at: string;
+  kind?: MediaKind | null; license?: MediaLicense | null; source_url?: string | null;
+}
 
 export interface Member {
   id: string; slug: string; stage_name: string; name_ko: string | null; real_name: string | null; birth_date: string | null;
   position: string[] | null; color_hex: string; bio: string | null; avatar_id: string | null; cover_id: string | null;
   gallery_ids: string[]; sort_order: number; status: ContentStatus; created_at: string; updated_at: string; updated_by: string | null;
 }
-export interface MemberFact { id: string; member_id: string; label: string; value: string; sort_order: number }
+export interface MemberFact { id: string; member_id: string; label: string; value: string; sort_order: number; source_url?: string | null }
 
 export type AlbumType = "single" | "ep" | "album";
 export interface Album {
@@ -34,12 +40,14 @@ export interface AiJob {
   state: "pending" | "drafted" | "approved" | "rejected" | "failed"; error: string | null; created_at: string;
 }
 
-export type EventType = "concert" | "fanmeet" | "broadcast" | "release" | "other";
+export type EventType = "concert" | "fanmeet" | "broadcast" | "festival" | "showcase" | "release" | "other";
 export interface EventRow {
   id: string; title: string; event_type: EventType; starts_at: string; ends_at: string | null; venue: string | null; city: string | null;
   country: string | null; ticket_url: string | null; poster_id: string | null; is_cancelled: boolean; status: ContentStatus;
   created_at: string; updated_at: string; updated_by: string | null;
+  source_url?: string | null; timezone?: string | null; time_unknown?: boolean | null;
 }
+export interface EventShow { id: string; event_id: string; starts_at: string }
 
 export interface GameItem { id: string; kind: string; payload: Record<string, unknown>; is_active: boolean; sort_order: number }
 export interface GameScore { id: number; user_id: string; season: string; score: number; played_at: string }
@@ -47,6 +55,13 @@ export interface GameScore { id: number; user_id: string; season: string; score:
 export interface CitySpot {
   id: string; name: string; description: string | null; pos_x: number; pos_y: number; pos_z: number; model_id: string | null;
   link_type: "member" | "event" | "post" | "url" | null; link_id: string | null; link_url: string | null; status: ContentStatus;
+  scale?: number | null; color_hex?: string | null;
+}
+
+export type PhotoKind = "concept_photo" | "teaser" | "jacket" | "mv_still" | "stage" | "behind_the_scenes";
+export interface PhotoRow {
+  id: string; media_id: string; member_ids: string[]; album_id: string | null; caption: string | null; kind: PhotoKind | null;
+  taken_on: string | null; sort_order: number; status: ContentStatus; created_at: string;
 }
 
 export interface HeroSlide {

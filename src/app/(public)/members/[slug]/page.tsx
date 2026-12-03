@@ -6,13 +6,14 @@ import { EraCards } from "@/components/members/EraCards";
 import { FeaturedSongs } from "@/components/members/FeaturedSongs";
 import { MemberGallery } from "@/components/members/MemberGallery";
 import {
-  accentDeep, accentSoft, accentTint, factValue, factValues, fmtDate, memberGrad, zodiac,
+  accentDeep, accentSoft, accentTint, factValue, fmtDate, memberGrad, zodiac,
 } from "@/components/members/profile";
 import styles from "@/components/members/member-detail.module.css";
 import { Chip } from "@/components/ui/Chip";
 import { HeartIcon } from "@/components/ui/HeartIcon";
 import { Photo } from "@/components/ui/Photo";
 import { FACT, getEras, getMember, getMemberEraPhotos, getMemberTracks, getMembers } from "@/lib/db/members";
+import { getPostsByMember } from "@/lib/db/posts";
 import { PLACEHOLDER_GRADS } from "@/lib/db/seed/home";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -43,7 +44,7 @@ export default async function MemberPage({ params }: Props) {
   const { slug } = await params;
   const [member, members, eras] = await Promise.all([getMember(slug), getMembers(), getEras()]);
   if (!member) notFound();
-  const [tracks, eraPhotos] = await Promise.all([getMemberTracks(member), getMemberEraPhotos(member)]);
+  const [tracks, eraPhotos, posts] = await Promise.all([getMemberTracks(member), getMemberEraPhotos(member), getPostsByMember(member.id)]);
 
   const i = members.findIndex((m) => m.slug === slug);
   const prev = members[(i + members.length - 1) % members.length];
@@ -64,7 +65,10 @@ export default async function MemberPage({ params }: Props) {
     { k: "Position", v: positions.join(" · ") },
     { k: "Member color", v: `${color} (fan-picked; official TODO)` },
   ];
-  const facts = [...factValues(member, FACT.fun), ...(nationality ? [`Nationality: ${nationality}.`] : [])];
+  const facts: { text: string; source?: string }[] = [
+    ...member.facts.filter((f) => f.label === FACT.fun).map((f) => ({ text: f.value, source: f.source_url && /^https:\/\//i.test(f.source_url) ? f.source_url : undefined })),
+    ...(nationality ? [{ text: `Nationality: ${nationality}.` }] : []),
+  ];
   const preDebut = factValue(member, FACT.preDebut);
   const timeline = [
     ...(preDebut ? [{ when: "Pre-debut", title: "Trainee days", body: preDebut }] : []),
@@ -114,6 +118,7 @@ export default async function MemberPage({ params }: Props) {
               <div className="flex flex-wrap gap-2">
                 {positions.map((p) => <Chip key={p} bg="var(--accent)" color="#2B2440" style={{ height: 28, padding: "0 12px", fontSize: 13 }}>{p}</Chip>)}
               </div>
+              {member.bio && <p className="m-0 max-w-[60ch] text-[17px] leading-relaxed">{member.bio}</p>}
               <blockquote className="relative m-0 mt-2 rounded-2xl bg-surface px-5 py-4 text-base leading-relaxed text-ink-500">
                 <span className="absolute -top-2.5 left-4"><HeartIcon size={22} fill="var(--accent)" /></span>
                 [INTRO QUOTE · add only a verified, sourced quote, never a written one]
@@ -145,12 +150,13 @@ export default async function MemberPage({ params }: Props) {
           <section aria-labelledby="ff">
             <h2 id="ff" className="disp m-0 mb-2 text-[32px] font-semibold">Fun facts</h2>
             <div className={styles.hscroll}>
-              {facts.map((t, k) => (
-                <div key={t} className={styles.sticker} style={{ flex: "0 0 280px", transform: `rotate(${STICKER_ROT[k % 4]}deg)`, background: k % 2 ? "#FFFFFF" : color, borderRadius: 20, padding: 22, boxShadow: "0 10px 0 -4px rgba(43,36,64,.08), 0 14px 24px rgba(43,36,64,.08)", border: "3px solid #fff", display: "flex", flexDirection: "column", gap: 12, color: "#2B2440" }}>
+              {facts.map(({ text, source }, k) => (
+                <div key={text} className={styles.sticker} style={{ flex: "0 0 280px", transform: `rotate(${STICKER_ROT[k % 4]}deg)`, background: k % 2 ? "#FFFFFF" : color, borderRadius: 20, padding: 22, boxShadow: "0 10px 0 -4px rgba(43,36,64,.08), 0 14px 24px rgba(43,36,64,.08)", border: "3px solid #fff", display: "flex", flexDirection: "column", gap: 12, color: "#2B2440" }}>
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: "rgba(255,255,255,.75)" }}>
                     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={STICKER_ICONS[k % 3]} fill="#2B2440" /></svg>
                   </span>
-                  <span className="text-base font-medium leading-[1.55]">{t}</span>
+                  <span className="text-base font-medium leading-[1.55]">{text}</span>
+                  {source && <a href={source} target="_blank" rel="noopener noreferrer" className="fx mt-auto text-[13px] font-medium text-[#2B2440]">Source ↗</a>}
                 </div>
               ))}
             </div>
@@ -210,7 +216,30 @@ export default async function MemberPage({ params }: Props) {
           </section>
         )}
 
-        {/* 8 BOTTOM NAV */}
+        {/* 8 RELATED POSTS */}
+        {posts.length > 0 && (
+          <section aria-labelledby="rp">
+            <h2 id="rp" className="disp m-0 mb-5 text-[32px] font-semibold">Posts about {member.stage_name}</h2>
+            <ul className="m-0 grid list-none gap-5 p-0" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
+              {posts.map((p) => (
+                <li key={p.slug}>
+                  <Link href={`/blog/${p.slug}`} className="fx card-l flex h-full flex-col overflow-hidden rounded-card bg-surface text-ink-900 no-underline">
+                    <span className="relative block overflow-hidden" style={{ aspectRatio: "16 / 9", background: p.grad }}>
+                      {p.cover && <Photo src={p.cover} />}
+                    </span>
+                    <span className="flex flex-col gap-1.5 p-5">
+                      <span className="text-[13px] text-ink-500">{fmtDate(p.published_at.slice(0, 10))} · {p.read_min} min read</span>
+                      <span className="disp clamp2 text-xl font-semibold leading-snug">{p.title}</span>
+                      {p.excerpt && <span className="clamp2 text-sm leading-normal text-ink-500">{p.excerpt}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* 9 BOTTOM NAV */}
         <nav aria-label="Members" className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
           <Link href={`/members/${prev.slug}`} className={`btn btn-s ${styles.accentS}`} style={{ minHeight: 64, padding: "0 20px 0 10px", gap: 12 }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
